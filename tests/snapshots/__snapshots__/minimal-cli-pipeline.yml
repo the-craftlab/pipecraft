@@ -252,7 +252,7 @@ jobs:
   # Promotes code from develop to staging or main via PR.
 
   promote:
-    needs: [ version, tag ]
+    needs: [ version, tag, gate ]
     if: ${{
         always() &&
         (github.event_name == 'push' ||
@@ -263,6 +263,7 @@ jobs:
         needs.version.outputs.version != '' &&
         (needs.tag.result == 'success' ||
         needs.tag.result == 'skipped') &&
+        needs.gate.result == 'success' &&
         (github.ref_name == 'develop')
       }}
     runs-on: ubuntu-latest
