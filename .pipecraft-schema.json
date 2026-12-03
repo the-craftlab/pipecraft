@@ -72,6 +72,12 @@
       "description": "Controls how a promotion PR is merged, not whether one is opened. PipeCraft opens the promotion PR either way: true merges it automatically once checks pass, false leaves it for a human to merge. No value here stops promotion PRs from being created — to stop promoting to a branch at all, remove it from branchFlow.",
       "examples": [true, { "staging": true, "main": false }]
     },
+    "promoteVia": {
+      "type": "string",
+      "enum": ["push", "pull-request"],
+      "default": "push",
+      "description": "How autoPromote: true lands a promotion on the target branch. 'push' (default) merges in the promote job and runs git push to the target. 'pull-request' merges the promotion PR through GitHub with gh pr merge --merge and runs no push to the target, for a target whose ruleset requires pull requests. GitHub's PR merge has no fast-forward method, so 'pull-request' requires mergeStrategy 'merge'. No effect where autoPromote is false. Pipecraft edits no ruleset: the token must be allowed to merge the PR."
+    },
     "promoteDirectPushes": {
       "type": "boolean",
       "default": false,

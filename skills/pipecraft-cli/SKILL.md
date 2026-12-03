@@ -83,15 +83,16 @@ domains:
 
 ### Optional Fields
 
-| Field                | Type          | Default  | Purpose                                                            |
-| -------------------- | ------------- | -------- | ------------------------------------------------------------------ |
-| `autoPromote`        | bool/object   | `false`  | `true` pushes the target branch directly; `false` still opens a PR |
-| `mergeQueue`         | bool          | `false`  | Add `merge_group` to the workflows for GitHub's merge queue        |
-| `mergeMethod`        | string/object | `auto`   | `merge`, `squash`, `rebase`                                        |
-| `actionSourceMode`   | string        | `local`  | `local`, `remote`, `source`                                        |
-| `actionVersion`      | string        | `v1`     | Version for remote actions                                         |
-| `versioning.enabled` | bool          | -        | Enable release-it versioning                                       |
-| `semver.bumpRules`   | object        | built-in | Commit type → bump size, e.g. `feat: minor`, `fix: patch`          |
+| Field                | Type          | Default  | Purpose                                                                                   |
+| -------------------- | ------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `autoPromote`        | bool/object   | `false`  | `true` pushes the target branch directly; `false` still opens a PR                        |
+| `promoteVia`         | enum          | `push`   | `pull-request` merges the promotion PR via GitHub, no push (needs `mergeStrategy: merge`) |
+| `mergeQueue`         | bool          | `false`  | Add `merge_group` to the workflows for GitHub's merge queue                               |
+| `mergeMethod`        | string/object | `auto`   | `merge`, `squash`, `rebase`                                                               |
+| `actionSourceMode`   | string        | `local`  | `local`, `remote`, `source`                                                               |
+| `actionVersion`      | string        | `v1`     | Version for remote actions                                                                |
+| `versioning.enabled` | bool          | -        | Enable release-it versioning                                                              |
+| `semver.bumpRules`   | object        | built-in | Commit type → bump size, e.g. `feat: minor`, `fix: patch`                                 |
 
 ### Domain Configuration
 
