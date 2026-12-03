@@ -37,15 +37,33 @@ Never hardcode secrets directly in workflow files. Even if the repository is pri
 
 ## Branch protection
 
-The `pipecraft setup` command configures branch protection rules automatically. These rules prevent direct pushes to important branches like `main` and `staging`, requiring all changes to go through pull requests with status checks.
+The `pipecraft setup-github` command offers to add branch protection to auto-promoted branches that have none. With the boolean form of `autoPromote`, it covers only the branches between the first and the last. The protection it adds blocks force pushes and branch deletion. It does not require a pull request, so a direct push stays possible.
 
-This protection is important because it ensures your CI/CD pipeline runs before code reaches production. Without it, someone could bypass testing by pushing directly to the main branch.
+On a branch a person promotes into, require a pull request yourself. Without that rule, someone could bypass testing by pushing directly to the main branch.
 
-If you prefer to configure branch protection manually, the key settings are:
+### Auto-promoted branches take a direct push
+
+With `autoPromote: true` on a branch, the final branch included, the promote job pushes
+that branch directly with `git push`, using the workflow's `GITHUB_TOKEN`. A pull-request
+ruleset on that branch must let the GitHub Actions app bypass it. Without the bypass, the
+promote job fails with the version tag already created, and the promotion PR stays open.
+
+GitHub can refuse that bypass actor. A request to add the built-in Actions app
+(integration `15368`) to a ruleset can fail with `HTTP 422: Actor GitHub Actions
+integration must be part of the ruleset source or owner organization`. If you cannot grant
+the bypass, set `autoPromote` to `false` for that branch and merge the promotion PR
+yourself.
+
+### Manual settings
+
+For a branch where a person merges the promotion PR, the key settings are:
 
 - Require status checks to pass before merging
 - Require pull request reviews before merging
 - Restrict who can push to protected branches
+
+On an auto-promoted branch, requiring a pull request or restricting pushes rejects the
+promote job's push unless the GitHub Actions app is allowed through.
 
 ## Only merged pull requests promote
 

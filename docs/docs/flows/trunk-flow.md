@@ -30,7 +30,8 @@ feature → develop → staging → main
    - On merge to `develop`:
      - Run tests for all affected domains
      - If tests pass, create PR to promote to `staging`
-   - Promotion happens via PR (not direct push)
+   - With `autoPromote` off for `staging`, a person merges that PR. With it on, the job
+     pushes `staging` directly (see [Key Configuration Options](#key-configuration-options))
 
 3. **Staging Branch**
 
@@ -64,26 +65,40 @@ feature → develop → staging → main
 ```json
 {
   "autoPromote": {
-    "staging": true, // Auto-promote develop → staging PRs
-    "main": false // Manual approval for staging → main
+    "staging": true, // Push develop → staging without a person
+    "main": false // A person merges the staging → main PR
   },
-  "mergeMethod": {
-    "staging": "squash", // Squash commits when promoting to staging
-    "main": "merge" // Create merge commit when promoting to main
-  }
+  "mergeStrategy": "fast-forward" // or "merge": a merge commit on the target
 }
 ```
 
 **Auto-Promote Behavior**:
 
-- When `autoPromote` is `true` for a branch, PRs targeting that branch are automatically merged after checks pass
-- When `false`, PRs require manual approval
-- Typically used for automated promote-to-staging, manual promote-to-production
+- With `autoPromote: true` on a branch, the final branch included, the promote job pushes
+  that branch directly with `git push`. The push fast-forwards the branch, or adds a merge
+  commit under `mergeStrategy: merge`.
+- The job closes the promotion PR after the push. It does not merge the PR through GitHub
+  and does not wait for checks on the PR.
+- When `false`, the PR stays open for a person to merge.
+- A common setup pushes to staging automatically and leaves production to a person.
 
-`autoPromote` controls how the promotion PR is **merged**, not whether one is
-**opened**. The PR is created either way — setting `false` leaves it waiting for a
+The promotion PR is opened either way. Setting `false` leaves it waiting for a
 human rather than suppressing it. If you want no promotion PRs against a branch at
 all, remove that branch from `branchFlow`.
+
+#### Rulesets on an auto-promoted branch
+
+The push uses the workflow's `GITHUB_TOKEN`, so it comes from the GitHub Actions app.
+A pull-request ruleset on that branch must let the GitHub Actions app bypass it. Without
+the bypass, GitHub rejects the push: the promote job fails with the version tag already
+created, and the promotion PR stays open.
+
+GitHub can refuse that bypass actor. A request to add the built-in Actions app
+(integration `15368`) to a ruleset can fail with `HTTP 422: Actor GitHub Actions
+integration must be part of the ruleset source or owner organization`. If you cannot grant
+the bypass, set `autoPromote` to `false` for that branch and merge the promotion PR
+yourself. The generated promote step passes no `token` input, and `generate` removes one
+added by hand.
 
 `tag` and `promote` run only for commits GitHub authored (a merged pull request) or a
 manual `workflow_dispatch`. Set `"promoteDirectPushes": true` to let any push to the initial
@@ -426,11 +441,12 @@ jobs:
 
 ### GitHub API Requirements
 
-The following GitHub settings must be configured (can use `pipecraft setup`):
+The following GitHub settings must be configured (can use `pipecraft setup-github`):
 
 - **Branch Protection**: Require status checks before merging
 - **Workflow Permissions**: Allow workflow to create PRs
-- **Auto-Promote**: Enable auto-merge for the repository
+- **Auto-Promote**: A branch with `autoPromote: true` must accept a direct push from the
+  workflow (see [Rulesets on an auto-promoted branch](#rulesets-on-an-auto-promoted-branch))
 
 ### Git Workflow Constraints
 
@@ -477,10 +493,6 @@ The following GitHub settings must be configured (can use `pipecraft setup`):
   "autoPromote": {
     "staging": true,
     "main": false
-  },
-  "mergeMethod": {
-    "staging": "squash",
-    "main": "merge"
   },
   "semver": {
     "bumpRules": {
@@ -545,26 +557,23 @@ git branch --show-current
 
 ### Auto-Promote Not Working
 
-**Symptom**: PRs created but not automatically merged
+**Symptom**: The promote job fails and the promotion PR stays open
 
 **Causes**:
 
-1. Auto-promote not enabled in repo settings
-2. Branch protection rules blocking
-3. Required checks not passing
-4. Insufficient permissions
+1. A ruleset or branch protection on the target requires a pull request (see
+   [Rulesets on an auto-promoted branch](#rulesets-on-an-auto-promoted-branch))
+2. The target branch has commits the source lacks, under `mergeStrategy: fast-forward`
+3. Workflow permissions are read-only
 
 **Solutions**:
 
 ```bash
+# Read the failing step
+gh run view <run-id> --log-failed
+
 # Setup GitHub permissions
-pipecraft setup
-
-# Check PR status
-gh pr status
-
-# Enable auto-merge manually
-gh pr merge --auto --squash
+pipecraft setup-github
 ```
 
 ### Version Not Bumping
