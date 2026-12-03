@@ -182,13 +182,15 @@ export interface PipecraftConfig {
   promoteDirectPushes?: boolean
 
   /**
-   * Add the `merge_group` trigger so the pipeline runs for GitHub's merge queue.
+   * Add the `merge_group` trigger so the generated workflows run for GitHub's merge queue.
    *
-   * `true` adds `on.merge_group` with `types: [checks_requested]`, and the `changes` job
-   * compares `github.event.merge_group.base_sha` to `github.sha`. `version`, the test jobs
+   * `true` adds `on.merge_group` with `types: [checks_requested]` to `pipeline.yml`,
+   * `enforce-pr-target.yml` and `pr-title-check.yml`. `check-pr-target` and
+   * `Validate PR title` report success on a queue run without checking a pull request. The
+   * `changes` job compares `github.event.merge_group.base_sha` to `github.sha`. `version`, the test jobs
    * and `gate` run on a queue run; `tag`, `promote` and `release` skip because
    * `github.ref_name` is the queue's temporary branch. Removing the key removes the
-   * trigger on the next `generate`.
+   * triggers on the next `generate`.
    *
    * @default false
    */

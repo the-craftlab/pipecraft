@@ -80,7 +80,7 @@
     "mergeQueue": {
       "type": "boolean",
       "default": false,
-      "description": "When true, the generated workflow adds a merge_group trigger with types [checks_requested], and the changes job compares github.event.merge_group.base_sha to github.sha. On a merge queue run, version, the test jobs and gate run; tag, promote and release still skip because github.ref_name is the queue's temporary branch. Removing the key removes the trigger on the next generate. When false or unset, the generated file is unchanged."
+      "description": "When true, pipeline.yml, enforce-pr-target.yml and pr-title-check.yml add a merge_group trigger with types [checks_requested], and the changes job compares github.event.merge_group.base_sha to github.sha. On a merge queue run, version, the test jobs and gate run; tag, promote and release still skip because github.ref_name is the queue's temporary branch; check-pr-target and Validate PR title report success without checking a pull request. Removing the key removes the triggers on the next generate. When false or unset, the generated files are unchanged."
     },
     "mergeMethod": {
       "oneOf": [

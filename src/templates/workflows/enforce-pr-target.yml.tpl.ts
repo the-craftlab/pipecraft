@@ -10,6 +10,7 @@
  * - Checks if the PR targets the final branch (main)
  * - Fails with helpful error message if targeting wrong branch
  * - Succeeds with confirmation if targeting correct branch
+ * - With `mergeQueue`, also triggers on `merge_group` and reports success there
  *
  * @module templates/workflows/enforce-pr-target.yml.tpl
  *
@@ -30,8 +31,7 @@
 import { type PinionContext, renderTemplate, toFile } from '@featherscloud/pinion'
 
 import { fullyManagedHeader } from './shared/fully-managed-header.js'
-
-const ENFORCE_HEADER = fullyManagedHeader(['initialBranch', 'finalBranch'])
+import { CONFIRM_QUEUE_RUN_STEP, MERGE_GROUP_TRIGGER } from './shared/merge-queue.js'
 
 /**
  * Repo-relative path this template writes to.
@@ -67,7 +67,13 @@ export const generate = (ctx: PinionContext) =>
   Promise.resolve(ctx).then(
     renderTemplate(
       (ctx: any) => {
-        const { initialBranch = 'develop', finalBranch = 'main' } = ctx
+        const { initialBranch = 'develop', finalBranch = 'main', mergeQueue } = ctx
+        const header = fullyManagedHeader([
+          'initialBranch',
+          'finalBranch',
+          ...(mergeQueue ? ['mergeQueue'] : [])
+        ])
+        const mergeGroupTrigger = mergeQueue ? MERGE_GROUP_TRIGGER : ''
 
         // In a single-branch flow the rule "target initialBranch, not finalBranch" names the
         // same branch twice. Emitting both steps gives them an identical `if`, so the reject
@@ -78,7 +84,7 @@ export const generate = (ctx: PinionContext) =>
         // rule requiring the `check-pr-target` status keeps getting a result — deleting the
         // workflow would leave that check permanently unreported and block every PR.
         if (initialBranch === finalBranch) {
-          return `${ENFORCE_HEADER}name: Enforce PR Target Branch
+          return `${header}name: Enforce PR Target Branch
 
 # pull_request_target for the same reason as the multi-branch form below: a pull_request run
 # from a first-time contributor waits for approval, and this workflow exists to report the
@@ -90,7 +96,7 @@ on:
     types: [opened, edited, synchronize, reopened]
     # Single-branch flow: '${finalBranch}' is the only branch, so it is the only valid target.
     branches:
-      - ${finalBranch}
+      - ${finalBranch}${mergeGroupTrigger}
 
 permissions: {}
 
@@ -105,7 +111,7 @@ jobs:
 `
         }
 
-        return `${ENFORCE_HEADER}name: Enforce PR Target Branch
+        return `${header}name: Enforce PR Target Branch
 
 # pull_request_target, not pull_request. GitHub's approval gate applies to pull_request runs
 # from a first-time contributor, and 'github-actions[bot]' is one, so the last promotion hop
@@ -128,7 +134,7 @@ jobs:
 # job below is what skips those PRs now.
 on:
   pull_request_target:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened]${mergeGroupTrigger}
 
 permissions: {}
 
@@ -155,7 +161,7 @@ jobs:
         if: github.base_ref == '${initialBranch}'
         run: |
           echo "✅ PR correctly targets '${initialBranch}' branch"
-`
+${mergeQueue ? `\n${CONFIRM_QUEUE_RUN_STEP}\n` : ''}`
       },
       toFile(ENFORCE_PR_TARGET_PATH),
       // This workflow is entirely generated — unlike pipeline.yml it has no user-editable
