@@ -236,6 +236,40 @@ describe('Config Utilities', () => {
       )
     })
 
+    describe('promoteVia', () => {
+      const base = {
+        ciProvider: 'github',
+        mergeStrategy: 'merge',
+        requireConventionalCommits: true,
+        initialBranch: 'develop',
+        finalBranch: 'main',
+        branchFlow: ['develop', 'main'],
+        domains: { api: { paths: ['apps/api/**'], description: 'API' } }
+      }
+
+      it('rejects a value other than push or pull-request', () => {
+        expect(() => validateConfig({ ...base, promoteVia: 'rebase' })).toThrow(
+          'promoteVia must be either "push" or "pull-request"'
+        )
+      })
+
+      it('rejects pull-request with mergeStrategy fast-forward', () => {
+        expect(() =>
+          validateConfig({ ...base, mergeStrategy: 'fast-forward', promoteVia: 'pull-request' })
+        ).toThrow('promoteVia "pull-request" requires mergeStrategy "merge"')
+      })
+
+      it('accepts pull-request with mergeStrategy merge', () => {
+        expect(() => validateConfig({ ...base, promoteVia: 'pull-request' })).not.toThrow()
+      })
+
+      it('accepts push with mergeStrategy fast-forward', () => {
+        expect(() =>
+          validateConfig({ ...base, mergeStrategy: 'fast-forward', promoteVia: 'push' })
+        ).not.toThrow()
+      })
+    })
+
     it('should allow single-branch workflows', () => {
       const config = {
         ciProvider: 'github',
