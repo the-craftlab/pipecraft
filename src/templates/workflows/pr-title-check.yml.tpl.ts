@@ -10,6 +10,8 @@
  * - Validates PR titles using conventional commit format
  * - Provides helpful error messages with guidance
  * - Uses sticky comments to show validation results
+ * - With `mergeQueue`, also triggers on `merge_group`, skips the pull request steps there
+ *   and reports success
  *
  * @module templates/workflows/pr-title-check.yml.tpl
  *
@@ -29,8 +31,7 @@
 import { type PinionContext, renderTemplate, toFile } from '@featherscloud/pinion'
 
 import { fullyManagedHeader } from './shared/fully-managed-header.js'
-
-const TITLE_CHECK_HEADER = fullyManagedHeader(['initialBranch', 'semver.bumpRules'])
+import { CONFIRM_QUEUE_RUN_STEP, MERGE_GROUP_TRIGGER } from './shared/merge-queue.js'
 
 /**
  * Generates the pr-title-check.yml workflow file.
@@ -68,6 +69,15 @@ export const generate = (ctx: PinionContext) =>
         // Contributor PRs land on the initial branch; scope the trigger there so PipeCraft's
         // own promotion PRs (which target downstream branches) never spawn this check.
         const initialBranch = ctx.initialBranch || ctx.config?.initialBranch || 'develop'
+        const mergeQueue = ctx.mergeQueue ?? ctx.config?.mergeQueue
+        const header = fullyManagedHeader([
+          'initialBranch',
+          'semver.bumpRules',
+          ...(mergeQueue ? ['mergeQueue'] : [])
+        ])
+        // Prefixed to the conditions of steps that need a pull request, which a queue run lacks.
+        const notQueueRun = "github.event_name != 'merge_group'"
+        const queueGuard = mergeQueue ? `${notQueueRun} && ` : ''
         // Get all commit types from bumpRules config
         const bumpRules = ctx.config?.semver?.bumpRules || ctx.config?.versioning?.bumpRules || {}
         const allTypes = Object.keys(bumpRules)
@@ -95,7 +105,7 @@ export const generate = (ctx: PinionContext) =>
             revert
             major`
 
-        return `${TITLE_CHECK_HEADER}name: "PR Title Format Check"
+        return `${header}name: "PR Title Format Check"
 
 on:
   pull_request:
@@ -105,7 +115,7 @@ on:
       - synchronize
       - reopened
     branches:
-      - ${initialBranch}
+      - ${initialBranch}${mergeQueue ? MERGE_GROUP_TRIGGER : ''}
 
 permissions:
   pull-requests: write
@@ -120,7 +130,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: amannn/action-semantic-pull-request@v5
-        id: lint_pr_title
+        id: lint_pr_title${mergeQueue ? `\n        if: ${notQueueRun}` : ''}
         env:
           GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
         with:
@@ -133,7 +143,7 @@ ${typesList}
       # Check for breaking changes
       - name: Check for breaking changes
         id: breaking_check
-        if: always()
+        if: always()${mergeQueue ? ` && ${notQueueRun}` : ''}
         env:
           PR_TITLE: \${{ github.event.pull_request.title }}
           PR_BODY: \${{ github.event.pull_request.body }}
@@ -165,7 +175,7 @@ ${typesList}
       - uses: marocchino/sticky-pull-request-comment@v2
         # When the previous steps fails, the workflow would stop. By adding this
         # condition you can continue the execution with the populated error message.
-        if: always() && (steps.lint_pr_title.outputs.error_message != null)
+        if: always() && ${queueGuard}(steps.lint_pr_title.outputs.error_message != null)
         with:
           header: pr-title-lint-error
           message: |
@@ -180,7 +190,7 @@ ${typesList}
             \`\`\`
 
       # Delete a previous comment when the issue has been resolved
-      - if: \${{ steps.lint_pr_title.outputs.error_message == null }}
+      - if: \${{ ${queueGuard}steps.lint_pr_title.outputs.error_message == null }}
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           header: pr-title-lint-error
@@ -217,7 +227,7 @@ ${typesList}
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           header: breaking-change-warning
-          delete: true`
+          delete: true${mergeQueue ? `\n\n${CONFIRM_QUEUE_RUN_STEP}` : ''}`
       },
       toFile('.github/workflows/pr-title-check.yml'),
       // Fully generated, no user-editable regions. Without force, Pinion skips the file once

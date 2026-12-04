@@ -298,7 +298,7 @@ Each branch in the flow can have different tests, deployment targets, and approv
 **Required**: No
 **Default**: `false`
 
-Adds the `merge_group` trigger to `pipeline.yml` for repositories that use GitHub's merge queue.
+Adds the `merge_group` trigger to `pipeline.yml`, `enforce-pr-target.yml` and `pr-title-check.yml` for repositories that use GitHub's merge queue.
 
 ```json
 {
@@ -308,7 +308,9 @@ Adds the `merge_group` trigger to `pipeline.yml` for repositories that use GitHu
 
 With `true`, the `on:` block gains `merge_group` with `types: [checks_requested]`. The `changes` job compares `github.event.merge_group.base_sha` to `github.sha`. On a queue run, `version`, the test jobs and `gate` run. `tag`, `promote` and `release` skip, because `github.ref_name` is the queue's temporary branch. Pipecraft does not change ruleset or queue settings.
 
-Removing the key removes the trigger on the next `pipecraft generate`.
+On a queue run the `check-pr-target` and `Validate PR title` statuses report success without checking a pull request: each one already ran on the pull request before it entered the queue. A queue ruleset can require both.
+
+Removing the key removes the triggers on the next `pipecraft generate`.
 
 ## Semantic Versioning Configuration
 
