@@ -37,6 +37,7 @@ export interface TagPromoteContext {
   branchFlow: string[]
   autoPromote?: boolean | Record<string, boolean> // global boolean, or per-target map
   mergeStrategy?: 'fast-forward' | 'merge' // how promotions land on the target branch
+  promoteVia?: 'push' | 'pull-request' // how autoPromote: true lands the promotion
   promoteDirectPushes?: boolean // true drops PROMOTION_SOURCE_GATE from tag and promote
   config?: Partial<PipecraftConfig>
 }
@@ -52,6 +53,10 @@ export function createTagPromoteReleaseOperations(ctx: TagPromoteContext): PathO
   const initialBranch = validBranchFlow[0]
   // How promotions land on the target branch (default fast-forward for linear history).
   const mergeStrategy = ctx.mergeStrategy === 'merge' ? 'merge' : 'fast-forward'
+  // Emitted only for 'pull-request': the action input defaults to 'push', so an unset key
+  // leaves the generated promote job byte-identical to before.
+  const promoteViaLine =
+    ctx.promoteVia === 'pull-request' ? '\n          promoteVia: pull-request' : ''
   // promoteDirectPushes: true lets any push to the initial branch tag and promote.
   const sourceGate = ctx.promoteDirectPushes === true ? [] : [PROMOTION_SOURCE_GATE]
 
@@ -173,7 +178,7 @@ export function createTagPromoteReleaseOperations(ctx: TagPromoteContext): PathO
           sourceBranch: \${{ github.ref_name }}
           targetBranch: \${{ ${buildTargetBranchExpression(validBranchFlow)} }}
           autoPromote: \${{ ${buildAutoPromoteExpression(validBranchFlow, ctx.autoPromote)} }}
-          mergeStrategy: ${mergeStrategy}
+          mergeStrategy: ${mergeStrategy}${promoteViaLine}
           run_number: \${{ inputs.run_number || github.run_number }}
   `)
     },

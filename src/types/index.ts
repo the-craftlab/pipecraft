@@ -170,6 +170,22 @@ export interface PipecraftConfig {
   autoPromote?: boolean | Record<string, boolean>
 
   /**
+   * How `autoPromote: true` lands the promotion on the target branch.
+   *
+   * - `'push'` — the promote job merges locally and runs `git push origin <target>`.
+   * - `'pull-request'` — the promote job merges the promotion PR through GitHub
+   *   (`gh pr merge --merge`) and runs no push to the target. Use it when a ruleset on the
+   *   target requires pull requests and refuses the push. GitHub's PR merge has no
+   *   fast-forward method, so this needs `mergeStrategy: 'merge'`.
+   *
+   * Has no effect where `autoPromote` is false. The token must still be allowed to merge
+   * the PR under the target's ruleset; Pipecraft edits no ruleset.
+   *
+   * @default 'push'
+   */
+  promoteVia?: 'push' | 'pull-request'
+
+  /**
    * Let any push to the initial branch tag and promote, not only commits GitHub authored.
    *
    * By default `tag` and `promote` require `committer.email == 'noreply@github.com'`
@@ -496,6 +512,7 @@ export const KNOWN_CONFIG_KEYS = [
   'finalBranch',
   'branchFlow',
   'autoPromote',
+  'promoteVia',
   'promoteDirectPushes',
   'mergeQueue',
   'mergeMethod',

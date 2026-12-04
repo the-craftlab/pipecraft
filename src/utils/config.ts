@@ -168,6 +168,18 @@ export const validateConfig = (config: any) => {
     throw new Error('mergeStrategy must be either "fast-forward" or "merge"')
   }
 
+  // Validate promoteVia: GitHub's PR merge API has no fast-forward method
+  if (config.promoteVia !== undefined) {
+    if (!['push', 'pull-request'].includes(config.promoteVia)) {
+      throw new Error('promoteVia must be either "push" or "pull-request"')
+    }
+    if (config.promoteVia === 'pull-request' && config.mergeStrategy !== 'merge') {
+      throw new Error(
+        'promoteVia "pull-request" requires mergeStrategy "merge": GitHub has no fast-forward PR merge'
+      )
+    }
+  }
+
   // Validate branchFlow is a non-empty array
   // Single-branch workflows are valid (e.g., GitHub Actions, libraries that publish from main)
   if (!Array.isArray(config.branchFlow) || config.branchFlow.length < 1) {
