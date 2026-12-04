@@ -358,7 +358,7 @@ You now have a working CI/CD pipeline. From here you can:
 
 **Customize deploy jobs** by adding your deployment commands to the generated workflow. PipeCraft preserves your changes when regenerating.
 
-**Set up branch protection** by running `pipecraft setup` with a GitHub token. This configures required status checks and auto-merge settings.
+**Set up branch protection** by running `pipecraft setup-github` with a GitHub token. This configures workflow permissions, repository settings and protection for auto-promoted branches.
 
 **Add more domains** by editing `.pipecraftrc.json` and running `pipecraft generate` again. The workflow will update to include the new domains.
 
