@@ -53,6 +53,10 @@ export const promoteBranchActionTemplate = (ctx: any) => {
         description: "How to land the promotion: 'fast-forward' (linear history) or 'merge' (merge commit)"
         required: false
         default: 'fast-forward'
+      promoteVia:
+        description: "How autoPromote lands the promotion: 'push' (git push to the target) or 'pull-request' (merge the promotion PR through GitHub; needs mergeStrategy 'merge')"
+        required: false
+        default: 'push'
       tempBranchPattern:
         description: 'Pattern for temp branch name'
         required: false
@@ -269,7 +273,7 @@ export const promoteBranchActionTemplate = (ctx: any) => {
 
         - name: Promote to Target (Immediate Auto-Promote)
           id: fast-forward
-          if: inputs.autoPromote == 'true'
+          if: inputs.autoPromote == 'true' && inputs.promoteVia != 'pull-request'
           shell: bash
           run: |
             SOURCE="\${{ inputs.sourceBranch }}"
@@ -317,6 +321,40 @@ export const promoteBranchActionTemplate = (ctx: any) => {
             echo "✅ Fast-forwarded \$TARGET to \$COMMIT_SHA"
             echo "📝 PR will be closed automatically for audit trail"
 
+        - name: Merge Promotion PR (Auto-Promote via Pull Request)
+          id: pr-merge
+          if: inputs.autoPromote == 'true' && inputs.promoteVia == 'pull-request'
+          shell: bash
+          env:
+            GH_TOKEN: \${{ inputs.token }}
+          run: |
+            TARGET="\${{ inputs.targetBranch }}"
+            STRATEGY="\${{ inputs.mergeStrategy }}"
+            PR_NUMBER="\${{ steps.check-pr.outputs.prNumber || steps.create-pr.outputs.prNumber }}"
+
+            # GitHub's PR merge API has no fast-forward method, so a fast-forward strategy
+            # cannot land through a pull request. Fail before touching the target.
+            if [ "\$STRATEGY" != "merge" ]; then
+              echo "::error::promoteVia 'pull-request' needs mergeStrategy 'merge' (GitHub has no fast-forward PR merge); got '\$STRATEGY'."
+              exit 1
+            fi
+
+            git fetch origin "\$TARGET:refs/remotes/origin/\$TARGET"
+            BEFORE_SHA=\$(git rev-parse "origin/\$TARGET")
+            echo "beforeSha=\$BEFORE_SHA" >> \$GITHUB_OUTPUT
+            echo "Target before: \$BEFORE_SHA"
+
+            if [ -z "\$PR_NUMBER" ]; then
+              echo "ℹ️  No promotion PR was opened (\$TARGET is already up to date) — nothing to merge."
+            else
+              echo "🔀 Merging PR #\$PR_NUMBER into \$TARGET through GitHub (merge commit)"
+              gh pr merge "\$PR_NUMBER" --merge
+            fi
+
+            # Point the local target branch at what GitHub now holds, so the dispatch step
+            # reads the merge commit. This path pushes nothing to the target.
+            git fetch origin "+\$TARGET:\$TARGET"
+
         - name: Wait for Branch to Propagate
           if: inputs.autoPromote == 'true'
           shell: bash
@@ -334,7 +372,7 @@ export const promoteBranchActionTemplate = (ctx: any) => {
             TARGET="\${{ inputs.targetBranch }}"
             VERSION="\${{ steps.get-version.outputs.version }}"
             RUN_NUMBER="\${{ inputs.run_number }}"
-            BEFORE_SHA="\${{ steps.fast-forward.outputs.beforeSha }}"
+            BEFORE_SHA="\${{ steps.fast-forward.outputs.beforeSha || steps.pr-merge.outputs.beforeSha }}"
 
             # Get the exact commit SHA that was just pushed to target branch
             COMMIT_SHA=\$(git rev-parse \$TARGET)
@@ -393,8 +431,9 @@ export const promoteBranchActionTemplate = (ctx: any) => {
 
             echo "🧹 Cleaning up temporary branch: \$TEMP_BRANCH"
 
-            # Close the PR (it's already been fast-forward merged)
-            if [ -n "\$PR_NUMBER" ]; then
+            # Close the PR (it's already been fast-forward merged). On the pull-request path
+            # GitHub merged and closed it, so there is nothing to close.
+            if [ -n "\$PR_NUMBER" ] && [ "\${{ inputs.promoteVia }}" != "pull-request" ]; then
               gh pr close "\$PR_NUMBER" --comment "Automatically merged via fast-forward. Closing PR and cleaning up release branch." || true
               echo "✅ Closed PR #\$PR_NUMBER"
             fi

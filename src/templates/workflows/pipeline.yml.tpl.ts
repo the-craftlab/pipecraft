@@ -477,6 +477,7 @@ export const generate = (ctx: PathBasedPipelineContext) =>
           // true` silently behave as all-manual.
           autoPromote: config.autoPromote,
           mergeStrategy: config.mergeStrategy,
+          promoteVia: config.promoteVia,
           promoteDirectPushes: config.promoteDirectPushes,
           config
         })

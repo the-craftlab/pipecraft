@@ -292,6 +292,28 @@ Common patterns include:
 
 Each branch in the flow can have different tests, deployment targets, and approval requirements defined in the generated workflows.
 
+### promoteVia
+
+**Type**: `"push" | "pull-request"`
+**Required**: No
+**Default**: `"push"`
+
+Sets how `autoPromote: true` lands a promotion on the target branch.
+
+```json
+{
+  "autoPromote": true,
+  "mergeStrategy": "merge",
+  "promoteVia": "pull-request"
+}
+```
+
+With `"push"`, the promote job merges in the runner and runs `git push origin <target>`. A ruleset that requires pull requests on the target can refuse that push, and GitHub can refuse the built-in Actions app as a bypass actor.
+
+With `"pull-request"`, the promote job runs `gh pr merge <number> --merge` on the promotion PR and pushes nothing to the target. GitHub's PR merge has no fast-forward method, so this value needs `mergeStrategy: "merge"`; `pipecraft generate` fails when it is paired with `"fast-forward"`. Where `autoPromote` is `false`, the key has no effect.
+
+The token that runs the job must be allowed to merge the PR under the target's ruleset (required reviews and required checks still apply). Pipecraft edits no ruleset.
+
 ### mergeQueue
 
 **Type**: `boolean`
