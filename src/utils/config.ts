@@ -25,6 +25,7 @@ import {
   PipecraftConfig
 } from '../types/index.js'
 import { logger } from './logger.js'
+import { resolvePromoteVia } from './promote-via.js'
 
 /**
  * Reserved job names that cannot be used as domain names.
@@ -178,6 +179,21 @@ export const validateConfig = (config: any) => {
         'promoteVia "pull-request" requires mergeStrategy "merge": GitHub has no fast-forward PR merge'
       )
     }
+  }
+
+  // mergeQueue + autoPromote resolves an unset promoteVia to 'pull-request' (#693), and
+  // GitHub's merge queue has no fast-forward method. An explicit promoteVia is the
+  // user's choice and is checked above, so only the resolved default fails here.
+  if (
+    config.promoteVia === undefined &&
+    resolvePromoteVia(config) === 'pull-request' &&
+    config.mergeStrategy !== 'merge'
+  ) {
+    throw new Error(
+      'mergeQueue with autoPromote requires mergeStrategy "merge": GitHub\'s merge queue has no ' +
+        'fast-forward method, so the promotion lands through a pull request. Set mergeStrategy ' +
+        'to "merge", or set promoteVia to "push" to keep pushing the target branch.'
+    )
   }
 
   // Validate branchFlow is a non-empty array

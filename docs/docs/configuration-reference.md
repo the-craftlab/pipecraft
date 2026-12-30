@@ -296,7 +296,7 @@ Each branch in the flow can have different tests, deployment targets, and approv
 
 **Type**: `"push" | "pull-request"`
 **Required**: No
-**Default**: `"push"`
+**Default**: `"push"`, or `"pull-request"` when `mergeQueue` is `true` and `autoPromote` is on
 
 Sets how `autoPromote: true` lands a promotion on the target branch.
 
@@ -333,6 +333,8 @@ With `true`, the `on:` block gains `merge_group` with `types: [checks_requested]
 On a queue run the `check-pr-target` and `Validate PR title` statuses report success without checking a pull request: each one already ran on the pull request before it entered the queue. A queue ruleset can require both.
 
 Removing the key removes the triggers on the next `pipecraft generate`.
+
+A merge queue rule belongs to a ruleset that requires pull requests, so a push to the queue's branch is refused. With `mergeQueue: true` and `autoPromote` on for at least one hop, an unset [`promoteVia`](#promotevia) defaults to `"pull-request"`: the promote job merges the promotion PR and pushes nothing to the target. GitHub's merge queue has no fast-forward method, so this combination needs `mergeStrategy: "merge"`; `pipecraft generate` fails naming `mergeQueue` and `mergeStrategy` when it meets `"fast-forward"`. An explicit `"promoteVia": "push"` keeps the push, with either `mergeStrategy`. Where `autoPromote` is `false`, or `mergeQueue` is unset, the output does not change.
 
 ## Semantic Versioning Configuration
 

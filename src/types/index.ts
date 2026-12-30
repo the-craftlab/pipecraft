@@ -181,7 +181,8 @@ export interface PipecraftConfig {
    * Has no effect where `autoPromote` is false. The token must still be allowed to merge
    * the PR under the target's ruleset; Pipecraft edits no ruleset.
    *
-   * @default 'push'
+   * @default 'push', or 'pull-request' when `mergeQueue` is true and `autoPromote` is on
+   *   (a merge queue rule belongs to a ruleset that requires pull requests)
    */
   promoteVia?: 'push' | 'pull-request'
 
