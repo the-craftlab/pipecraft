@@ -14,6 +14,7 @@ import type { PipecraftConfig } from '../../types/index.js'
 import { type PathOperationConfig } from '../../utils/ast-path-operations.js'
 import { RESERVED_JOB_NAMES } from '../../utils/config.js'
 import { logger } from '../../utils/logger.js'
+import { resolvePromoteVia } from '../../utils/promote-via.js'
 import { formatIfConditions } from '../yaml-format-utils.js'
 import {
   createChangesJobOperation,
@@ -477,7 +478,8 @@ export const generate = (ctx: PathBasedPipelineContext) =>
           // true` silently behave as all-manual.
           autoPromote: config.autoPromote,
           mergeStrategy: config.mergeStrategy,
-          promoteVia: config.promoteVia,
+          // mergeQueue + autoPromote resolves an unset promoteVia to 'pull-request' (#693)
+          promoteVia: resolvePromoteVia(config),
           promoteDirectPushes: config.promoteDirectPushes,
           config
         })

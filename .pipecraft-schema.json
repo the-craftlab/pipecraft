@@ -76,7 +76,7 @@
       "type": "string",
       "enum": ["push", "pull-request"],
       "default": "push",
-      "description": "How autoPromote: true lands a promotion on the target branch. 'push' (default) merges in the promote job and runs git push to the target. 'pull-request' merges the promotion PR through GitHub with gh pr merge --merge and runs no push to the target, for a target whose ruleset requires pull requests. GitHub's PR merge has no fast-forward method, so 'pull-request' requires mergeStrategy 'merge'. No effect where autoPromote is false. Pipecraft edits no ruleset: the token must be allowed to merge the PR."
+      "description": "How autoPromote: true lands a promotion on the target branch. 'push' (default, except with mergeQueue: true and autoPromote on, where an unset promoteVia is 'pull-request') merges in the promote job and runs git push to the target. 'pull-request' merges the promotion PR through GitHub with gh pr merge --merge and runs no push to the target, for a target whose ruleset requires pull requests. GitHub's PR merge has no fast-forward method, so 'pull-request' requires mergeStrategy 'merge'. No effect where autoPromote is false. Pipecraft edits no ruleset: the token must be allowed to merge the PR."
     },
     "promoteDirectPushes": {
       "type": "boolean",

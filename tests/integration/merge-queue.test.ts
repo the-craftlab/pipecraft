@@ -21,6 +21,10 @@ const config = JSON.parse(
   readFileSync(join(__dirname, '..', '..', 'examples', 'minimal', '.pipecraftrc.json'), 'utf-8')
 )
 
+// A merge queue has no fast-forward method, so with `autoPromote` on (minimal has it) a queue
+// config needs mergeStrategy 'merge' (#693).
+const QUEUE = { mergeQueue: true, mergeStrategy: 'merge' }
+
 describe('mergeQueue', () => {
   let workspace: string
   let cleanup: () => void
@@ -49,7 +53,7 @@ describe('mergeQueue', () => {
 
   it('adds merge_group with checks_requested when true', async () => {
     await inWorkspace(workspace, () => {
-      const doc = pipeline({ mergeQueue: true })
+      const doc = pipeline(QUEUE)
 
       expect(doc.on.merge_group.types).toEqual(['checks_requested'])
     })
@@ -57,7 +61,7 @@ describe('mergeQueue', () => {
 
   it('compares merge_group.base_sha to github.sha in the changes job when true', async () => {
     await inWorkspace(workspace, () => {
-      const doc = pipeline({ mergeQueue: true })
+      const doc = pipeline(QUEUE)
       const steps: any[] = doc.jobs.changes.steps
       const detect = steps.find(s => s.with && 'beforeSha' in s.with)
 
@@ -79,7 +83,7 @@ describe('mergeQueue', () => {
     await inWorkspace(workspace, () => {
       expect(generate()).not.toContain('merge_group')
 
-      const withKey = pipeline({ mergeQueue: true })
+      const withKey = pipeline(QUEUE)
       expect(withKey.on.merge_group.types).toEqual(['checks_requested'])
       const detect = withKey.jobs.changes.steps.find((s: any) => s.with && 'beforeSha' in s.with)
       expect(detect.with.beforeSha).toContain('github.event.merge_group.base_sha')
@@ -91,7 +95,7 @@ describe('mergeQueue', () => {
 
   it('runs version and gate, and skips tag, promote and release, on a merge_group run', async () => {
     await inWorkspace(workspace, () => {
-      const doc = pipeline({ mergeQueue: true })
+      const doc = pipeline(QUEUE)
 
       // test jobs: gated only on change detection, so they run when their domain changed.
       expect(String(doc.jobs['test-app'].if)).toBe("${{ needs.changes.outputs.app == 'true' }}")
@@ -112,8 +116,8 @@ describe('mergeQueue', () => {
 
   it('generates identical bytes on a second run when true', async () => {
     await inWorkspace(workspace, () => {
-      const first = generate({ mergeQueue: true })
-      const second = generate({ mergeQueue: true })
+      const first = generate(QUEUE)
+      const second = generate(QUEUE)
 
       expect(second).toBe(first)
     })

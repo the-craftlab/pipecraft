@@ -70,7 +70,9 @@ describe('mergeQueue auxiliary workflows', () => {
   describe.each(['minimal', 'library'])('%s flow', flavor => {
     it.each(AUX)('$file reports $status on a merge_group run', async ({ file, jobId, status }) => {
       await inWorkspace(workspace, () => {
-        const doc = parseYAML(generate({ ...example(flavor), mergeQueue: true }, file))
+        const doc = parseYAML(
+          generate({ ...example(flavor), mergeStrategy: 'merge', mergeQueue: true }, file)
+        )
 
         expect(doc.on.merge_group.types).toEqual(['checks_requested'])
 
@@ -96,7 +98,9 @@ describe('mergeQueue auxiliary workflows', () => {
       const plain = generate(example('minimal'), file)
       expect(plain).not.toContain('merge_group')
 
-      expect(generate({ ...example('minimal'), mergeQueue: true }, file)).toContain('merge_group')
+      expect(
+        generate({ ...example('minimal'), mergeStrategy: 'merge', mergeQueue: true }, file)
+      ).toContain('merge_group')
 
       expect(generate(example('minimal'), file)).toBe(plain)
     })
