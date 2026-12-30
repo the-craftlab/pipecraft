@@ -17,9 +17,7 @@ type PromoteViaConfig = Pick<
  * `buildAutoPromoteExpression` in `operations-tag-promote.ts`: a bare `true` enables every
  * hop, a map is read per target branch, and a single-branch flow has no hop.
  */
-export function hasAutoPromoteHop(
-  config: Pick<PipecraftConfig, 'autoPromote' | 'branchFlow'>
-): boolean {
+function hasAutoPromoteHop(config: Pick<PipecraftConfig, 'autoPromote' | 'branchFlow'>): boolean {
   const { autoPromote, branchFlow } = config
   if (!autoPromote) return false
   if (Array.isArray(branchFlow) && branchFlow.length <= 1) return false
