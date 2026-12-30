@@ -268,6 +268,38 @@ describe('Config Utilities', () => {
           validateConfig({ ...base, mergeStrategy: 'fast-forward', promoteVia: 'push' })
         ).not.toThrow()
       })
+
+      describe('mergeQueue with autoPromote and no promoteVia (#693)', () => {
+        const queue = { ...base, mergeQueue: true, autoPromote: { main: true } }
+
+        it('rejects mergeStrategy fast-forward, naming mergeQueue and mergeStrategy', () => {
+          expect(() => validateConfig({ ...queue, mergeStrategy: 'fast-forward' })).toThrow(
+            /mergeQueue.*mergeStrategy "merge"/s
+          )
+        })
+
+        it('accepts mergeStrategy merge', () => {
+          expect(() => validateConfig(queue)).not.toThrow()
+        })
+
+        it('accepts mergeStrategy fast-forward when promoteVia is an explicit push', () => {
+          expect(() =>
+            validateConfig({ ...queue, mergeStrategy: 'fast-forward', promoteVia: 'push' })
+          ).not.toThrow()
+        })
+
+        it('accepts mergeStrategy fast-forward when autoPromote is off', () => {
+          expect(() =>
+            validateConfig({ ...queue, mergeStrategy: 'fast-forward', autoPromote: false })
+          ).not.toThrow()
+        })
+
+        it('accepts mergeStrategy fast-forward when mergeQueue is off', () => {
+          expect(() =>
+            validateConfig({ ...queue, mergeStrategy: 'fast-forward', mergeQueue: false })
+          ).not.toThrow()
+        })
+      })
     })
 
     it('should allow single-branch workflows', () => {
